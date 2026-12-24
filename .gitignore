@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment files
+.env
+.venv/
+venv/
+
+# Personal documents
+*.pdf
+*.docx
+
+# Temporary Excel files
+~$*.xlsx
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# VS Code settings
+.vscode/
+
+# Raw datasets pending permission review

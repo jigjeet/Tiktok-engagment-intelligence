@@ -1,0 +1,501 @@
+
+import pandas as pd
+from pathlib import Path
+
+dataset_path = Path(__file__).resolve().with_name("tiktok_dataset.xlsx")
+df = pd.read_excel(dataset_path)
+
+print(df.head())
+
+# data inspection 
+print (df.shape)
+print (df.info())
+# checking missing values 
+print (df.isnull().sum())
+# checking duplicates
+print (df.duplicated().sum())
+#  count rows contaning missing values
+print (df.isnull().any(axis=1).sum())
+# remove rows with missing values
+df_clean = df.dropna().copy()
+#check the clean dataset
+print(df_clean.shape)
+#verify remaning missing values
+print(df_clean.isnull().sum())
+
+#feature engineering
+# create a new column for engagement rate
+# Calculate engagement rate
+df_clean["engagement_rate"] = (
+    (df_clean["video_like_count"] +
+     df_clean["video_comment_count"] +
+     df_clean["video_share_count"]) /
+    df_clean["video_view_count"]
+) * 100
+
+# Display the first five engagement rates
+print(df_clean["engagement_rate"].head())
+#EDA: Exploratory Data Analysis
+#descriptive statistics of engagement rate
+print(df_clean["engagement_rate"].describe().round(2))
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Create histogram
+plt.figure(figsize=(10, 6))
+
+sns.histplot(
+    data=df_clean,
+    x="engagement_rate",
+    bins=30,
+    kde=True,
+    color="teal"
+)
+
+plt.title("Distribution of TikTok Engagement Rates")
+plt.xlabel("Engagement Rate (%)")
+plt.ylabel("Number of Videos")
+
+plt.close()
+
+
+# Analyse video duration and engagement
+
+plt.figure(figsize=(10, 6))
+
+sns.scatterplot(
+    data=df_clean,
+    x="video_duration_sec",
+    y="engagement_rate",
+    alpha=0.3,
+    color="teal"
+)
+
+plt.title("Video Duration vs Engagement Rate")
+plt.xlabel("Video Duration (Seconds)")
+plt.ylabel("Engagement Rate (%)")
+
+plt.close()
+
+# Calculate correlation between duration and engagement
+
+correlation = df_clean["video_duration_sec"].corr(
+    df_clean["engagement_rate"]
+)
+
+print("Correlation coefficient:", round(correlation, 4))
+
+# Compare engagement by verification status
+
+verification_analysis = df_clean.groupby(
+    "verified_status"
+)["engagement_rate"].agg(["count", "mean", "median"])
+
+print(verification_analysis.round(2))
+
+
+# Engagement by verification status
+
+plt.figure(figsize=(8, 5))
+
+ax = sns.barplot(
+    data=df_clean,
+    x="verified_status",
+    y="engagement_rate",
+    hue="verified_status",
+    palette="viridis",
+    errorbar=None,
+    legend=False
+)
+
+# Display percentage values above bars
+for container in ax.containers:
+    ax.bar_label(container, fmt="%.2f%%")
+
+plt.title("Average Engagement by Verification Status")
+plt.xlabel("Verification Status")
+plt.ylabel("Average Engagement Rate (%)")
+plt.ylim(0, 40)
+
+plt.tight_layout()
+plt.close()
+
+
+# Analyse engagement by content type
+
+content_analysis = df_clean.groupby(
+    "claim_status"
+)["engagement_rate"].agg(
+    ["count", "mean", "median", "std"]
+)
+
+print(content_analysis.round(2))
+
+# Compare engagement distribution by content type
+
+plt.figure(figsize=(8, 6))
+
+sns.boxplot(
+    data=df_clean,
+    x="claim_status",
+    y="engagement_rate",
+    hue="claim_status",
+    palette="Set2",
+    legend=False
+)
+
+plt.title("Engagement Distribution by Content Type")
+plt.xlabel("Content Type")
+plt.ylabel("Engagement Rate (%)")
+
+plt.tight_layout()
+plt.close()
+
+# Analyse engagement by verification and content type
+
+combined_analysis = df_clean.groupby(
+    ["verified_status", "claim_status"]
+)["engagement_rate"].agg(
+    ["count", "mean", "median", "std"]
+)
+
+print(combined_analysis.round(2))
+
+
+# Analyse engagement by verification and content type
+
+combined_analysis = df_clean.groupby(
+    ["verified_status", "claim_status"]
+)["engagement_rate"].agg(
+    ["count", "mean", "median", "std"]
+)
+
+print(combined_analysis.round(2))
+
+# Engagement by content and verification status
+
+plt.figure(figsize=(10, 6))
+
+ax = sns.barplot(
+    data=df_clean,
+    x="claim_status",
+    y="engagement_rate",
+    hue="verified_status",
+    palette="Set2",
+    errorbar=None
+)
+
+for container in ax.containers:
+    ax.bar_label(container, fmt="%.2f%%")
+
+plt.title("Engagement by Content and Verification Status")
+plt.xlabel("Content Type")
+plt.ylabel("Average Engagement Rate (%)")
+plt.legend(title="Verification Status")
+plt.ylim(0, 50)
+
+plt.tight_layout()
+plt.close()
+
+from scipy.stats import ttest_ind
+
+# Select claim-based videos
+claims = df_clean[df_clean["claim_status"] == "claim"]
+
+# Separate verified accounts
+verified = claims[
+    claims["verified_status"] == "verified"
+]["engagement_rate"]
+
+# Separate unverified accounts
+unverified = claims[
+    claims["verified_status"] == "not verified"
+]["engagement_rate"]
+
+# Perform Welch's t-test
+t_stat, p_value = ttest_ind(
+    verified,
+    unverified,
+    equal_var=False
+)
+
+print("T-statistic:", round(t_stat, 4))
+print("P-value:", round(p_value, 4))
+
+
+# Select opinion-based videos
+opinions = df_clean[df_clean["claim_status"] == "opinion"]
+
+# Separate verified accounts
+verified_opinion = opinions[
+    opinions["verified_status"] == "verified"
+]["engagement_rate"]
+
+# Separate unverified accounts
+unverified_opinion = opinions[
+    opinions["verified_status"] == "not verified"
+]["engagement_rate"]
+
+# Perform Welch's t-test
+t_stat_op, p_value_op = ttest_ind(
+    verified_opinion,
+    unverified_opinion,
+    equal_var=False
+)
+
+print("Opinion T-statistic:", round(t_stat_op, 4))
+print("Opinion P-value:", round(p_value_op, 4))
+
+# Hypothesis testing for content type
+
+claim_engagement = df_clean[
+    df_clean["claim_status"] == "claim"
+]["engagement_rate"]
+
+opinion_engagement = df_clean[
+    df_clean["claim_status"] == "opinion"
+]["engagement_rate"]
+
+t_content, p_content = ttest_ind(
+    claim_engagement,
+    opinion_engagement,
+    equal_var=False
+)
+
+print("Content T-statistic:", round(t_content, 4))
+print("Content P-value:", p_content)
+
+# Machine Learning
+# Encoding categorical variables
+
+df_clean["verified_encoded"] = df_clean[
+    "verified_status"
+].map({"verified": 1, "not verified": 0})
+
+df_clean["claim_encoded"] = df_clean[
+    "claim_status"
+].map({"claim": 1, "opinion": 0})
+
+# Display encoded data
+print(df_clean[[
+    "verified_status",
+    "verified_encoded",
+    "claim_status",
+    "claim_encoded"
+]].head(10))
+
+# Check encoding for missing values
+
+print(df_clean[[
+    "verified_encoded",
+    "claim_encoded"
+]].isnull().sum())
+
+#Splitting the dataset
+
+from sklearn.model_selection import train_test_split
+
+# Independent variables (Inputs)
+X = df_clean[[
+    "video_duration_sec",
+    "verified_encoded",
+    "claim_encoded"
+]]
+
+# Dependent variable (Output)
+y = df_clean["engagement_rate"]
+
+# Split into training and testing data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42
+)
+
+# Check dataset dimensions
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+
+#Training the Linear Regression model
+
+from sklearn.linear_model import LinearRegression
+
+# Create the model
+model = LinearRegression()
+
+# Train the model
+model.fit(X_train, y_train)
+
+# Display the intercept
+print("Intercept:", model.intercept_)
+
+# Display the coefficients
+coefficients = pd.DataFrame({
+    "Feature": X.columns,
+    "Coefficient": model.coef_
+})
+
+print(coefficients.round(4))
+
+#  Making predictions
+
+y_pred = model.predict(X_test)
+
+# Compare actual and predicted engagement
+comparison = pd.DataFrame({
+    "Actual Engagement": y_test,
+    "Predicted Engagement": y_pred
+})
+
+print(comparison.head(10).round(2))
+
+# Model Evaluation
+
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
+
+import numpy as np
+
+# Calculate MAE
+mae = mean_absolute_error(y_test, y_pred)
+
+# Calculate RMSE
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+
+# Calculate R-squared
+r2 = r2_score(y_test, y_pred)
+
+# Display results
+print("MAE:", round(mae, 4))
+print("RMSE:", round(rmse, 4))
+print("R-squared:", round(r2, 4))
+
+
+# Random Forest Regression
+
+from sklearn.ensemble import RandomForestRegressor
+
+# Create the model
+rf_model = RandomForestRegressor(
+    n_estimators=100,
+    random_state=42,
+    n_jobs=-1
+)
+
+# Train the model
+rf_model.fit(X_train, y_train)
+
+# Make predictions
+rf_pred = rf_model.predict(X_test)
+
+# Evaluate the model
+rf_mae = mean_absolute_error(y_test, rf_pred)
+
+rf_rmse = np.sqrt(
+    mean_squared_error(y_test, rf_pred)
+)
+
+rf_r2 = r2_score(y_test, rf_pred)
+
+# Display results
+print("Random Forest MAE:", round(rf_mae, 4))
+print("Random Forest RMSE:", round(rf_rmse, 4))
+print("Random Forest R-squared:", round(rf_r2, 4))
+
+
+# Check for overfitting
+
+# Linear Regression
+lr_train_score = model.score(X_train, y_train)
+lr_test_score = model.score(X_test, y_test)
+
+# Random Forest
+rf_train_score = rf_model.score(X_train, y_train)
+rf_test_score = rf_model.score(X_test, y_test)
+
+# Compare model performance
+performance = pd.DataFrame({
+    "Model": ["Linear Regression", "Random Forest"],
+    "Training R2": [lr_train_score, rf_train_score],
+    "Testing R2": [lr_test_score, rf_test_score]
+})
+
+print(performance.round(4))
+
+
+# Feature Importance Analysis
+
+from sklearn.inspection import permutation_importance
+
+# Calculate feature importance
+importance = permutation_importance(
+    model,
+    X_test,
+    y_test,
+    scoring="r2",
+    n_repeats=10,
+    random_state=42
+)
+
+# Create a summary table
+feature_importance = pd.DataFrame({
+    "Feature": X_test.columns,
+    "Importance": importance.importances_mean,
+    "Std_Dev": importance.importances_std
+})
+
+# Sort by importance
+feature_importance = feature_importance.sort_values(
+    by="Importance",
+    ascending=False
+)
+
+print(feature_importance.round(5))
+
+# Feature Importance Visualisation
+
+importance_plot = feature_importance.copy()
+
+# Rename features for presentation
+importance_plot["Feature"] = importance_plot["Feature"].replace({
+    "claim_encoded": "Content Type",
+    "video_duration_sec": "Video Duration",
+    "verified_encoded": "Verification Status"
+})
+
+# Create horizontal bar chart
+plt.figure(figsize=(10, 5))
+
+bars = plt.barh(
+    importance_plot["Feature"],
+    importance_plot["Importance"],
+    color=["#167D8D", "#E9A23B", "#E76F51"]
+)
+
+plt.gca().invert_yaxis()
+
+# Display values
+for bar in bars:
+    plt.text(
+        max(bar.get_width(), 0) + 0.003,
+        bar.get_y() + bar.get_height()/2,
+        f"{bar.get_width():.5f}",
+        va="center"
+    )
+
+plt.axvline(0, color="black", linewidth=0.8)
+plt.xlim(-0.01, 0.25)
+
+plt.title("Feature Importance in Engagement Prediction")
+plt.xlabel("Average Decrease in R²")
+
+plt.tight_layout()
+
+# Save graph for GitHub
+plt.savefig("feature_importance.png", dpi=300)
+
+plt.show()
