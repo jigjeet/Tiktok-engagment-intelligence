@@ -75,3 +75,16 @@ for this educational business intelligence project.
 
 Findings are specific to this dataset and should
 not be interpreted as platform-wide TikTok benchmarks.
+
+
+## 🚀 Live Interactive Dashboard
+
+[![Open Dashboard](https://img.shields.io/badge/Streamlit-Launch%20Dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://jigjeet-tiktok-analytics.streamlit.app/)
+
+Explore an interactive analysis of 19,084 TikTok videos,
+including engagement patterns, statistical hypothesis
+testing, machine learning models and an engagement
+prediction simulator.
+
+[View Live Dashboard](https://jigjeet-tiktok-analytics.streamlit.app/)
+
